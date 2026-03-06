@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eksplorasi Kuliner Batam</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #map { height: 100vh; width: 100%; }
+        
+        /* Styling Sidebar/Info */
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            max-width: 300px;
+        }
+        
+        h2 { margin-top: 0; color: #e67e22; }
+        .category-label {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            background: #f39c12;
+            color: white;
+            margin-bottom: 5px;
+        }
+        .popup-content b { color: #2c3e50; }
+    </style>
+</head>
+<body>
+
+    <div class="info-panel">
+        <h2>Kuliner Batam</h2>
+        <p>Klik penanda di peta untuk melihat detail tempat makan di berbagai kecamatan.</p>
+        <div id="stats"></div>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Data GeoJSON dari Anda
+        const geojsonData = {
+            "type": "FeatureCollection",
+            "features": [
+                { "type": "Feature", "properties": { "Nama_Tempat": "Morning Bakery Batam Centre", "Kategori": "Bakery", "Kecamatan": "Batam Kota", "Alamat": "Batam Centre", "Deskripsi": "Toko roti populer dengan berbagai roti dan kue.", "Latitude": 1.1305, "Longitude": 104.0531 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Love Seafood Batam", "Kategori": "Seafood", "Kecamatan": "Batam Kota", "Alamat": "Batam Centre", "Deskripsi": "Restoran seafood terkenal dengan kepiting saus padang.", "Latitude": 1.1321, "Longitude": 104.0418 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Sei Enam Seafood", "Kategori": "Seafood", "Kecamatan": "Batam Kota", "Alamat": "Mahkota Raya", "Deskripsi": "Restoran seafood keluarga dengan berbagai menu laut.", "Latitude": 1.1302, "Longitude": 104.0384 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "RM Sederhana Nagoya", "Kategori": "Restoran Padang", "Kecamatan": "Lubuk Baja", "Alamat": "Nagoya", "Deskripsi": "Rumah makan padang terkenal di Batam.", "Latitude": 1.1465, "Longitude": 104.0121 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Martabak Har", "Kategori": "Kuliner", "Kecamatan": "Lubuk Baja", "Alamat": "Nagoya", "Deskripsi": "Martabak khas Palembang yang terkenal.", "Latitude": 1.1459, "Longitude": 104.0135 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Masjid Jabal Arafah Cafe", "Kategori": "Kuliner", "Kecamatan": "Lubuk Baja", "Alamat": "Nagoya", "Deskripsi": "Kafe dekat Masjid Jabal Arafah.", "Latitude": 1.1456, "Longitude": 104.013 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Golden Prawn Seafood", "Kategori": "Seafood", "Kecamatan": "Bengkong", "Alamat": "Bengkong Laut", "Deskripsi": "Restoran seafood dengan konsep pantai.", "Latitude": 1.157, "Longitude": 104.0402 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Rezeki Seafood Nongsa", "Kategori": "Seafood", "Kecamatan": "Nongsa", "Alamat": "Nongsa", "Deskripsi": "Seafood segar dekat pantai.", "Latitude": 1.1682, "Longitude": 104.1115 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Harbour Bay Seafood", "Kategori": "Seafood", "Kecamatan": "Batu Ampar", "Alamat": "Harbour Bay", "Deskripsi": "Restoran seafood dekat pelabuhan.", "Latitude": 1.162, "Longitude": 104.0021 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Wey Wey Seafood", "Kategori": "Seafood", "Kecamatan": "Batu Ampar", "Alamat": "Harbour Bay", "Deskripsi": "Restoran seafood terkenal di Batam.", "Latitude": 1.1628, "Longitude": 104.0032 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Mie Tarempa Sekupang", "Kategori": "Kuliner", "Kecamatan": "Sekupang", "Alamat": "Sekupang", "Deskripsi": "Mie tarempa khas Kepulauan Riau.", "Latitude": 1.1204, "Longitude": 103.9708 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Seafood Belakang Padang", "Kategori": "Seafood", "Kecamatan": "Belakang Padang", "Alamat": "Belakang Padang", "Deskripsi": "Seafood khas kampung nelayan.", "Latitude": 1.1352, "Longitude": 103.8398 } },
+                { "type": "Feature", "properties": { "Nama_Tempat": "Seafood Galang", "Kategori": "Seafood", "Kecamatan": "Galang", "Alamat": "Galang", "Deskripsi": "Seafood dekat Jembatan Barelang.", "Latitude": 0.9892, "Longitude": 104.0392 } }
+                // ... (Data lainnya secara otomatis terproses jika ditambahkan ke array ini)
+            ]
+        };
+
+        // Inisialisasi Peta (Pusat di Batam)
+        const map = L.map('map').setView([1.12, 104.02], 12);
+
+        // Tambahkan Tile Layer (Peta Dasar)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Fungsi untuk menampilkan popup
+        function onEachFeature(feature, layer) {
+            if (feature.properties) {
+                const props = feature.properties;
+                const popupHTML = `
+                    <div class="popup-content">
+                        <span class="category-label">${props.Kategori}</span>
+                        <br><b>${props.Nama_Tempat}</b><br>
+                        <i>${props.Alamat}, Kec. ${props.Kecamatan}</i><br>
+                        <hr>
+                        ${props.Deskripsi}
+                    </div>
+                `;
+                layer.bindPopup(popupHTML);
+            }
+        }
+
+        // Memasukkan data ke peta menggunakan koordinat Lat/Long
+        geojsonData.features.forEach(location => {
+            const p = location.properties;
+            const marker = L.marker([p.Latitude, p.Longitude]).addTo(map);
+            onEachFeature(location, marker);
+        });
+
+    </script>
+</body>
+</html>
